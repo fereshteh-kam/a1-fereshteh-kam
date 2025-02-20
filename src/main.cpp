@@ -3,6 +3,7 @@
 #include <string>
 #include <list>
 #include <set>
+#include <algorithm>
 
 #define ADD_EMPLOYEE "add_employee"
 #define ADD_TASK "add_task"
@@ -11,6 +12,7 @@
 #define REPORT "report"
 #define ALL "all"
 #define EMPLOYEE "employee"
+#define ON_GOING "ongoing"
 #define TODO 1
 #define ONGOING 2
 #define DONE 3
@@ -36,26 +38,27 @@ typedef struct system{
     vector<employee> employees;
 } System;
 
-bool getCommand(System& system);
+bool getCommand(System& system,int&);
 void addEmployee(vector<employee>& list);
 void addTask (vector<work>& list);
 void assignEmployee(System& system);
 void finishTask(vector<work>& onGoingTasks,vector<employee>& employees);
 void reportAll(System system,int doneTasks);
 void reportEmployee(vector<employee> list);
+void reportOngoing(System& system);
 
 int main(){
     System system;
     string nametemp;
+    int doneTasks=0;
     while(1){
-        if (!getCommand(system))
+        if (!getCommand(system,doneTasks))
             break;
     }
 }
-bool getCommand(System& system){
+bool getCommand(System& system,int& doneTasks){
     string command;
     cin >> command;
-    int doneTasks=0;
     if (command == ADD_EMPLOYEE){
         addEmployee(system.employees);
         return true;
@@ -84,6 +87,10 @@ bool getCommand(System& system){
             reportEmployee(system.employees);
             return true;
         }
+        if (report == ON_GOING){
+            reportOngoing(system);
+            return true;
+        }
     }
 }
 void addEmployee(vector<employee>& list){
@@ -104,14 +111,29 @@ void assignEmployee(System& system){
     while (it != system.todoWorks.end()) {
         if (it->name == task) {
             it->status = ONGOING;
-
             system.onGoingWorks.push_back(*it);
+            it=system.todoWorks.erase(it);
             work& itNew = system.onGoingWorks.back();
 
             for (auto& it2 : system.employees) {
                 if (it2.name == employee) {
-                    it2.works.push_back(itNew);  // اضافه کردن تسک به کارمند
-                    itNew.employees.insert(it2.name); // ثبت کارمند در تسک
+                    it2.works.push_back(itNew);  
+                    itNew.employees.insert(it2.name); 
+                    return;
+                }
+            }
+        } 
+        else {
+            ++it;
+        }
+    }
+    it = system.onGoingWorks.begin(); // add an ongoing task to employee
+    while (it != system.onGoingWorks.end()) {
+        if (it->name == task) {
+            for (auto& it2 : system.employees) {
+                if (it2.name == employee) {
+                    it2.works.push_back(*it);  
+                    it->employees.insert(it2.name); 
                     return;
                 }
             }
@@ -124,7 +146,6 @@ void assignEmployee(System& system){
 void finishTask(vector<work>& onGoingTasks,vector<employee>& employees){
     string task;
     cin >> task;
-
     for (auto it = onGoingTasks.begin(); it != onGoingTasks.end(); ++it) {
         if (it->name == task) {
             onGoingTasks.erase(it); 
@@ -132,7 +153,7 @@ void finishTask(vector<work>& onGoingTasks,vector<employee>& employees){
                 for (auto& w : emp.works) {
                     if (w.name == task) {
                         w.status = DONE;
-                        emp.doneTasks++; 
+                        emp.doneTasks++;                    
                     }
                 }
             }
@@ -141,7 +162,7 @@ void finishTask(vector<work>& onGoingTasks,vector<employee>& employees){
     }
 }
 void reportAll(System system,int doneTasks){
-    cout << "TODO: " << system.todoWorks.size() -  system.onGoingWorks.size() << '\n';
+    cout << "TODO: " << system.todoWorks.size() << '\n';
     cout << "ONGOING: " <<  system.onGoingWorks.size() << '\n';
     cout << "DONE: " << doneTasks << '\n';
 }
@@ -155,7 +176,7 @@ void reportEmployee(vector<employee> list){
     }
     cout << name << " has done " << it->doneTasks << " tasks.\n";
    
-    if(it->works.size()==0){
+    if((it->works.size()-it->doneTasks)==0){
         cout << name << " is currently not working on any tasks.\n";
         return ;
     } 
@@ -166,5 +187,24 @@ void reportEmployee(vector<employee> list){
             cout << i <<". " << task.name << '\n';
             i++;
         }
+    }
+}
+void reportOngoing(System& system){
+    vector<work> sortedOngoingWorks=system.onGoingWorks;
+    sort(sortedOngoingWorks.begin(), sortedOngoingWorks.end(), [](const work &a, const work &b) {
+        if (a.priority != b.priority) 
+            return a.priority < b.priority;  
+        return a.name < b.name;  
+    });
+    for(auto task : sortedOngoingWorks){
+        cout << task.name << " (" <<task.priority << "): ";
+        int i=task.employees.size()-1; //for hanedlig the ',' at the end of line
+        for (auto emp : task.employees){
+            cout << emp;
+            if (i>0)
+                cout <<", ";
+            i--;
+        }
+        cout<<'\n';
     }
 }
