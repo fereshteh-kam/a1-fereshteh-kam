@@ -38,7 +38,7 @@ typedef struct system{
     vector<employee> employees;
 } System;
 
-bool getCommand(System& system,int&);
+bool getCommand(System& system,string,int&);
 void addEmployee(vector<employee>& list);
 void addTask (vector<work>& list);
 void assignEmployee(System& system);
@@ -49,16 +49,15 @@ void reportOngoing(System& system);
 
 int main(){
     System system;
-    string nametemp;
+    string command;
     int doneTasks=0;
-    while(1){
-        if (!getCommand(system,doneTasks))
-            break;
+    while(getline(cin,command,' ')){
+        getCommand(system,command,doneTasks);
+        getchar(); // remove \n
+    
     }
 }
-bool getCommand(System& system,int& doneTasks){
-    string command;
-    cin >> command;
+bool getCommand(System& system,string command,int& doneTasks){
     if (command == ADD_EMPLOYEE){
         addEmployee(system.employees);
         return true;
@@ -127,7 +126,7 @@ void assignEmployee(System& system){
             ++it;
         }
     }
-    it = system.onGoingWorks.begin(); // add an ongoing task to employee
+    it = system.onGoingWorks.begin(); // add an ongoing task to other employee
     while (it != system.onGoingWorks.end()) {
         if (it->name == task) {
             for (auto& it2 : system.employees) {
